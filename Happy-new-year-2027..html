@@ -1,0 +1,129 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Happy New Year 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800&family=Noto+Serif:wght@600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+*{margin:0;box-sizing:border-box}body{height:100vh;overflow:hidden;background:#02040a;color:#fff;font-family:Inter,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#start,#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+#start h1{font:600 44px 'Noto Serif',serif}
+#name{width:min(520px,80vw);padding:16px;border-radius:50px;border:1px solid #e8c27a88;background:#0a0f1ecc;color:#fff;font:600 28px 'Noto Serif',serif;text-align:center;outline:0}
+button{font:700 16px Inter,sans-serif;background:linear-gradient(120deg,#f8e3ad,#c9974a);border:0;border-radius:40px;padding:13px 40px;cursor:pointer}
+#end{display:none;top:auto;left:auto;flex-direction:row;padding:20px}
+#code{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:430px;background:#080d1be0;border:1px solid #ffffff20;border-radius:10px;font:11px/1.55 'JetBrains Mono',monospace;color:#c9d4ee;display:none}
+#code header{display:flex;justify-content:space-between;padding:4px 12px;border-bottom:1px solid #ffffff18}
+#code pre{padding:5px 12px;height:119px;font:inherit}
+</style></head><body>
+<canvas id="bg"></canvas><canvas id="fx"></canvas>
+<div id="start"><h1>Type a name</h1><input id="name" maxlength="30" placeholder="Name" autocomplete="off"><button id="go">Begin</button></div>
+<div id="code"><header><span>new_year.py</span><span id="count"></span></header><pre id="src"></pre></div>
+<div id="end"><button id="again">Replay</button><button id="new">New name</button></div>
+<script>
+const $=i=>document.getElementById(i),bg=$('bg'),fx=$('fx'),b=bg.getContext('2d'),f=fx.getContext('2d');
+const L='Happy New Year|Feliz Año Nuevo|Bonne année|नया साल मुबारक|明けましておめでとう|Frohes neues Jahr|سنة جديدة سعيدة|Buon Anno|Feliz Ano Novo|С Новым годом|新年快乐|새해 복 많이 받으세요|Gelukkig nieuwjaar|Mutlu yıllar|শুভ নববর্ষ|புத்தாண்டு வாழ்த்துக்கள்|Gott nytt år|Godt nytår|Szczęśliwego Nowego Roku|Chúc mừng năm mới|สวัสดีปีใหม่|Selamat Tahun Baru|Heri ya Mwaka Mpya|ਨਵਾਂ ਸਾਲ ਮੁਬਾਰਕ|Hauʻoli Makahiki Hou|Urte berri on|Laimīgu Jauno gadu|Bliadhna mhath ùr|Un an nou fericit|Срећна Нова година|Щасливого Нового року|Честита Нова година|નવા વર્ષની શુભકામનાઓ|Hyvää uutta vuotta|Gëzuar Vitin e Ri|Is-sena t-tajba|నూతన సంవత్సర శుభాకాంక్షలు|Blwyddyn Newydd Dda|Gleðilegt nýtt ár|გილოცავთ ახალ წელს|Շնորհավոր Նոր Տարի|ಹೊಸ ವರ್ಷದ ಶುಭಾಶಯಗಳು|പുതുവത്സരാശംസകൾ|नववर्षाच्या शुभेच्छा|Καλή Χρονιά|שנה טובה|سال نو مبارک|Šťastný nový rok|Boldog új évet|Sretna Nova godina|Srečno novo leto|Head uut aastat|Laimingų Naujųjų Metų|Feliz aninovo|Bon Any Nou|Gelukkige Nuwe Jaar|Manigong Bagong Taon|Yeni iliniz mübarək|Жаңа жылыңыз құтты болсын|Feliĉan novan jaron'.split('|');
+/* skyline heights traced from the reel */
+const SKY=[30,30,30,29,20,19,19,18,38,42,42,42,25,40,40,40,41,46,43,36,40,40,35,33,52,60,67,67,65,65,76,103,81,72,77,82,62,37,78,85,77,55,60,60,57,56,59,50,68,80,80,62,66,72,62,62,79,79,80,114,129,114,85,87,88,54,51,69,77,50,50,55,55,55,51,61,45,45,39,27,48,48,46,50,50,26,25,27,25,24];
+const SRC=[[.3,'# one wish, '+L.length+' languages'],[1,'for wish in languages:'],[1.8,'    write(wish, to=you)'],[3.8,'camera.zoom_out()'],[5,'wait_until("00:00")'],[6.3,'sky.explode(wishes)'],[12.3,'sky.draw(2027)']];
+const STARTS=[.35,1,1.6,2.1,2.5,2.9,3.25];
+const CNT=[[.35,0],[4.4,84],[5.7,227],[7.1,227],[8.1,501],[9.6,1049],[10.9,1463],[11.4,1733],[12.3,2027]];
+const G='#ffcf73',RD='#ff4f68',WH='#fff6e6';
+/* time, x, y, colour, radius, heart */
+const SHOW=[[6.4,.5,.34,G,.2],[6.75,.5,.34,G,.34],[7.15,.5,.34,G,.42],[8,.28,.33,RD,.27],[8.35,.73,.27,WH,.27],[8.8,.6,.4,G,.22],[9.3,.2,.3,WH,.3],[9.6,.5,.42,G,.33],[9.9,.82,.36,RD,.29],[10.4,.35,.24,G,.3],[10.9,.5,.3,RD,.24,1],[11.2,.24,.4,G,.34],[11.45,.76,.38,RD,.34],[11.7,.66,.26,WH,.3],[12,.38,.34,G,.36],[12.3,.55,.32,G,.4]];
+const SUF=()=>NAME?', '+NAME:'';
+let W,H,hz,city,wall,gold,year,heads,P=[],F=[],t0=null,clock=0,last=0,fired=0,NAME='';
+const cl=v=>Math.max(0,Math.min(1,v)),ease=v=>(v=cl(v))*v*(3-2*v),R=(a,z)=>a+Math.random()*(z-a);
+const C=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
+
+function build(){
+  const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;hz=H*.76;
+  for(const c of[bg,fx]){c.width=W*d;c.height=H*d;c.getContext('2d').setTransform(d,0,0,d,0,0)}
+  let g;[city,g]=C(W,hz);const cw=W*.62,u=H*.31/129;
+  for(let x=0;x<W;x+=4){let i=Math.abs((x-(W-cw)/2)/cw*89)%178;if(i>89)i=178-i;
+    const h=SKY[Math.round(i)]*u;g.fillStyle='#0a0b14';g.fillRect(x,hz-h,4,h);
+    for(let y=hz-h;y<hz;y+=3.5)if(Math.random()<.8){const r=Math.random();g.fillStyle=r<.62?'#e6bd78':r<.88?'#fff2d8':'#d9606a';g.globalAlpha=R(.25,1);g.fillRect(x+R(0,2),y,1.8,1.8)}
+    g.globalAlpha=1;if(h>100*u&&x%12==0){g.fillStyle='#e6bd78';g.fillRect(x+1,hz-h-22*u,1,22*u)}}
+  [heads,g]=C(W,H*.12);g.fillStyle='#04050a';
+  for(let x=0;x<W;x+=R(22,48)){const r=R(10,19),y=heads.height-R(r,r*3.2);g.beginPath();g.arc(x,y,r,0,7);g.ellipse(x,y+r*2.4,r*1.7,r*2,0,0,7);g.fill()}
+  [wall,g]=C(3000,3000);g.font="600 14px 'Noto Serif',serif";g.fillStyle='#fff';g.textAlign='center';
+  let n=0,av=0;for(const v of L)av+=g.measureText(v+SUF()+'   ').width/L.length;
+  const rh=Math.PI*2250000/(2027*av);
+  for(let y=rh/2;y<3000;y+=rh){const w=2*Math.sqrt(Math.max(0,2250000-(y-1500)**2));let line='',next;
+    while(true){next=line+L[n*7%L.length]+SUF()+'   ';if(g.measureText(next).width>w)break;line=next;n++}
+    g.fillText(line,1500,y)}
+  [gold,g]=C(3000,3000);g.drawImage(wall,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#f4cd80';g.fillRect(0,0,3000,3000);
+  [year,g]=C(W,H);const s=Math.min(W*.25,H*.46);g.font=`800 ${s}px Inter,sans-serif`;g.textAlign='center';g.textBaseline='middle';
+  g.shadowColor='#ffae3d';g.shadowBlur=35;g.fillStyle='#d9a352';g.fillText('2027',W/2,H*.38);g.shadowBlur=0;
+  g.globalCompositeOperation='source-atop';g.textAlign='left';g.font='700 7px Inter,sans-serif';
+  for(let y=0;y<H*.7;y+=7)for(let x=-R(0,60);x<W;x+=62){g.fillStyle=Math.random()<.5?'#fff0c4':'#8a5f24';g.fillText('Happy New Year',x,y)}
+}
+
+function burst(x,y,c,r,heart){F.push({x,y,c,r:r*H,a:1});const n=heart?240:330;
+  for(let i=0;i<n;i++){const a=i/n*6.283;let vx,vy,k=r*H*1.75;
+    if(heart){k*=R(.88,1);vx=Math.sin(a)**3*k;vy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/16*k}
+    else{k*=i%3?R(.8,1):R(.2,.8);vx=Math.cos(a)*k;vy=Math.sin(a)*k}
+    P.push({x,y,vx,vy,l:R(1.3,2.3),c,w:i%23==0})}}
+
+function text(s,y,size,col,a=1,font='700 ',fam='Inter'){b.globalAlpha=a;b.font=`${font}${size}px '${fam}'`;b.textAlign='center';b.fillStyle=col;b.shadowColor=fam=='Inter'?'#000':col;b.shadowBlur=14;b.fillText(s,W/2,y,W*.9);b.shadowBlur=0;b.globalAlpha=1}
+
+function frame(now){requestAnimationFrame(frame);
+  const dt=Math.min(.033,(now-last)/1000||.016);last=now;clock+=dt;
+  const t=t0===null?-1:clock-t0,warm=ease((t-6.4)/2);
+  const sky=b.createLinearGradient(0,0,0,hz);sky.addColorStop(0,'#02040a');sky.addColorStop(1,`rgb(${9+62*warm},${13+9*warm},${28+4*warm})`);
+  b.fillStyle=sky;b.fillRect(0,0,W,H);
+  b.fillStyle='#fff';for(let i=0;i<150;i++){b.globalAlpha=.2+.25*Math.sin(clock+i);b.fillRect(i*997%W,i*463%hz,1.2,1.2)}b.globalAlpha=1;
+  f.globalCompositeOperation='destination-out';f.fillStyle=`rgba(0,0,0,${1-.78**(dt*60)})`;f.fillRect(0,0,W,H);
+  if(t<0)return;
+  b.globalCompositeOperation='lighter';
+  F=F.filter(o=>(o.a-=dt*1.1)>0);
+  for(const o of F){const q=b.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);q.addColorStop(0,o.c);q.addColorStop(1,'#000');b.globalAlpha=o.a*o.a*.6;b.fillStyle=q;b.fillRect(o.x-o.r,o.y-o.r,o.r*2,o.r*2)}
+  b.globalAlpha=1;b.globalCompositeOperation='source-over';
+
+  if(t<3.9){const s=Math.min(W*.036,54),n=STARTS.filter(v=>t>=v).length,scroll=n>1?n-2+ease((t-STARTS[n-1])/.3):0;
+    for(let i=0;i<n;i++){const ch=[...L[i]+(i?'':SUF())],k=Math.ceil(ch.length*cl((t-STARTS[i])/(i?.38:.65))),y=H*.4+(i-scroll)*s*1.6;
+      if(y>H*.2)text(ch.slice(0,k).join('')+(i==n-1?'▏':''),y,s,'#fff',cl((y-H*.2)/70)*(1-ease((t-3.65)/.25)),'600 ','Noto Serif')}}
+  if(t>3.65&&t<6.55){const a=ease((t-3.7)/1.5),c=ease((t-5.15)/1.2),D0=Math.max(W*2.4,2600),D=D0*(H*.78/D0)**a*(.26**c),y=H*(.45-.09*a),m=ease((t-4.5)/.8),v=ease((t-3.65)/.3)*(1-ease((t-6.35)/.2));
+    b.save();b.beginPath();b.rect(0,H*.17,W,H);b.clip();
+    b.globalAlpha=v*(1-m);b.drawImage(wall,W/2-D/2,y-D/2,D,D);b.globalAlpha=v*m;b.drawImage(gold,W/2-D/2,y-D/2,D,D);
+    if(c>0){b.globalAlpha=v*c*.65;b.fillStyle='#e9bd6c';b.beginPath();for(let q=-D/2;q<D/2;q+=4){const w=Math.sqrt(D*D/4-q*q);b.rect(W/2-w,y+q,w*2,1.6)}b.fill()}
+    b.restore()}
+
+  const up=ease((t-4.5)/1.3);
+  if(up){b.drawImage(city,0,(1-up)*H*.35);
+    b.save();b.globalAlpha=.34*up;b.translate(0,hz*1.5);b.scale(1,-.5);b.drawImage(city,Math.sin(clock*2)*2,0);b.restore();
+    b.fillStyle='#02040a88';for(let y=hz+3;y<H;y+=6)b.fillRect(0,y,W,2);
+    b.drawImage(heads,0,H-heads.height+(1-up)*heads.height)}
+
+  const head=1-ease((t-11.9)/.4),ty=H*(.45-.36*ease(t/.45)),fs=Math.min(W*.022,32);
+  text('POV: I wished you',ty,fs,'#fff',head);
+  b.font=`700 ${fs}px Inter`;const a1='Happy New Year ',a2='2,027 times',w1=b.measureText(a1).width,x=(W-w1-b.measureText(a2).width)/2;
+  b.textAlign='left';b.globalAlpha=head;b.shadowColor='#000';b.shadowBlur=10;b.fillStyle='#f0c778';b.fillText(a1,x,ty+fs*1.35);b.fillStyle='#fff';b.fillText(a2,x+w1,ty+fs*1.35);b.shadowBlur=0;b.globalAlpha=1;
+
+  while(fired<SHOW.length&&t>=SHOW[fired][0]){const[,x,y,c,r,h]=SHOW[fired++];burst(W*x,H*y,c,r,h)}
+  if(t>12.6&&Math.random()<dt*2.2)burst(R(.06,.94)*W,R(.45,.6)*H,[G,RD,WH][R(0,3)|0],R(.07,.13));
+  f.globalCompositeOperation='lighter';f.lineCap='round';
+  for(const[T,x,y,c]of SHOW){const k=(t-T+.7)/.7;if(k>0&&k<1){const at=k=>hz+(H*y-hz)*(1-(1-k)**2),px=W*x+(1-k)*60;f.strokeStyle=c;f.lineWidth=2.5;f.beginPath();f.moveTo(px+3,at(Math.max(0,k-.09)));f.lineTo(px,at(k));f.stroke()}}
+  P=P.filter(p=>(p.l-=dt)>0);const drag=.2**dt,paths={};
+  for(const p of P){p.vx*=drag;p.vy=p.vy*drag+55*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    if(p.l<.6&&Math.random()<.4)continue;
+    const q=paths[p.c]||=new Path2D();q.moveTo(p.x-p.vx*.13,p.y-p.vy*.13);q.lineTo(p.x,p.y);
+    if(p.w&&p.l>.8){f.save();f.translate(p.x,p.y);f.rotate(Math.atan(p.vy/(p.vx||1)));f.fillStyle=WH;f.font='600 8px Inter';f.fillText('Happy New Year',-30,0);f.restore()}}
+  f.lineWidth=1.3;for(const c in paths){f.strokeStyle=c;f.stroke(paths[c])}
+
+  const e=ease((t-12.4)/.9);
+  if(e){const z=1.12-.12*e;b.globalAlpha=e;b.drawImage(year,W/2*(1-z),H*.38*(1-z),W*z,H*z);b.globalAlpha=1;
+    text('Happy New Year'+SUF(),H*.12,Math.min(W*.038,58),'#fff',ease((t-12.7)/.5),'800 ')}
+
+  let i=0;while(i<CNT.length-2&&t>CNT[i+1][0])i++;const[p,q]=CNT[i],[r,s]=CNT[i+1];
+  $('count').textContent=`${Math.min(L.length,Math.max(1,Math.ceil(t*L.length/5.1)))} / ${L.length} languages · ${Math.round(q+(s-q)*cl((t-p)/(r-p))).toLocaleString('en')} / 2,027 times`;
+  const out=SRC.filter(v=>t>v[0]).map(v=>v[1].slice(0,(t-v[0])*40|0)).join('\n');if($('src').textContent!==out)$('src').textContent=out;
+  if(t>15)$('end').style.display='flex';
+}
+
+function play(){P=[];F=[];fired=0;t0=clock;f.clearRect(0,0,W,H);$('end').style.display='none'}
+async function go(){if(t0!==null)return;NAME=$('name').value.trim();
+  await Promise.all(["700 20px Inter","800 20px Inter","600 20px 'Noto Serif'"].map(v=>document.fonts.load(v))).catch(()=>{});
+  build();$('start').style.display='none';$('code').style.display='block';play()}
+$('go').onclick=go;$('name').onkeydown=e=>{if(e.key==='Enter')go()};
+$('again').onclick=play;
+$('new').onclick=()=>{t0=null;P=[];F=[];f.clearRect(0,0,W,H);$('end').style.display=$('code').style.display='none';$('start').style.display='flex';$('name').value='';$('name').focus()};
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f'&&e.target.tagName!=='INPUT')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()});
+addEventListener('resize',build);build();requestAnimationFrame(frame);
+</script></body></html>
